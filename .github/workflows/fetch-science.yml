@@ -1,0 +1,25 @@
+name: Fetch Claude Science Windows installer
+on:
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the official installer
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for v in 0.1.70 0.1.76; do
+            echo "trying $v"
+            if curl -fL --retry 2 --max-time 300 -o out/Claude-Science-$v-Windows-x64.exe "https://downloads.claude.ai/claude-science/$v/windows-x64.exe"; then
+              echo "$v OK"
+              sha256sum out/*.exe
+            else
+              rm -f out/*.exe
+            fi
+          done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: science-windows-x64
+          path: out/*.exe
