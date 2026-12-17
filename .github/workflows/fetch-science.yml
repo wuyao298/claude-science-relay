@@ -10,16 +10,21 @@ jobs:
           set -euo pipefail
           mkdir -p out
           for v in 0.1.70 0.1.76; do
-            echo "trying $v"
-            if curl -fL --retry 2 --max-time 300 -o out/Claude-Science-$v-Windows-x64.exe "https://downloads.claude.ai/claude-science/$v/windows-x64.exe"; then
-              echo "$v OK"
-              sha256sum out/*.exe
-            else
-              rm -f out/*.exe
-            fi
+            curl -fL --retry 2 --max-time 300 -o out/Claude-Science-$v-Windows-x64.exe "https://downloads.claude.ai/claude-science/$v/windows-x64.exe"
           done
-          ls -l out
+          sha256sum out/*.exe
+      - name: Upload to temp.sh for fast download
+        run: |
+          set -euo pipefail
+          : > urls.txt
+          for f in out/*.exe; do
+            echo "uploading $f"
+            u=$(curl -fsS --max-time 300 -F "file=@$f" https://temp.sh/upload)
+            echo "$f -> $u"
+            echo "$u" >> urls.txt
+          done
+          cat urls.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: science-windows-x64
-          path: out/*.exe
+          name: science-urls
+          path: urls.txt
