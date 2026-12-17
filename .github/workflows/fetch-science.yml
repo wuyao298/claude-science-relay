@@ -7,16 +7,22 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Download the official installer
         run: |
           set -euo pipefail
           mkdir -p out
           curl -fL --retry 2 --max-time 300 -o out/Claude-Science-0.1.70-Windows-x64.exe "https://downloads.claude.ai/claude-science/0.1.70/windows-x64.exe"
           sha256sum out/*.exe
-      - name: Publish a temporary release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Split installer into jsDelivr-sized chunks and commit
         run: |
           set -euo pipefail
-          gh release view science-v0.1.70 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create science-v0.1.70 --repo "$GITHUB_REPOSITORY" --title "Temporary Claude Science 0.1.70 installer" --notes "Temporary relay asset; to be deleted."
-          gh release upload science-v0.1.70 out/Claude-Science-0.1.70-Windows-x64.exe --repo "$GITHUB_REPOSITORY" --clobber
+          rm -rf parts
+          mkdir -p parts
+          split -b 15000000 -d -a 2 out/Claude-Science-0.1.70-Windows-x64.exe parts/part-
+          ls -l parts
+          sha256sum parts/*
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add parts
+          if git diff --cached --quiet; then echo 'no change'; else git commit -m 'Add temporary installer chunks for CDN download'; git push; fi
