@@ -1,6 +1,8 @@
 name: Fetch Claude Science Windows installer
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -9,22 +11,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          for v in 0.1.70 0.1.76; do
-            curl -fL --retry 2 --max-time 300 -o out/Claude-Science-$v-Windows-x64.exe "https://downloads.claude.ai/claude-science/$v/windows-x64.exe"
-          done
+          curl -fL --retry 2 --max-time 300 -o out/Claude-Science-0.1.70-Windows-x64.exe "https://downloads.claude.ai/claude-science/0.1.70/windows-x64.exe"
           sha256sum out/*.exe
-      - name: Upload to temp.sh for fast download
+      - name: Publish a temporary release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          : > urls.txt
-          for f in out/*.exe; do
-            echo "uploading $f"
-            u=$(curl -fsS --max-time 300 -F "file=@$f" https://temp.sh/upload)
-            echo "$f -> $u"
-            echo "$u" >> urls.txt
-          done
-          cat urls.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: science-urls
-          path: urls.txt
+          gh release view science-v0.1.70 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create science-v0.1.70 --repo "$GITHUB_REPOSITORY" --title "Temporary Claude Science 0.1.70 installer" --notes "Temporary relay asset; to be deleted."
+          gh release upload science-v0.1.70 out/Claude-Science-0.1.70-Windows-x64.exe --repo "$GITHUB_REPOSITORY" --clobber
