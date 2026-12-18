@@ -1,4 +1,4 @@
-name: Fetch Claude Science Windows installer
+name: Fetch Claude Science engine
 on:
   workflow_dispatch:
 permissions:
@@ -8,21 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download the official installer
+      - name: Download pinned engine zip
         run: |
           set -euo pipefail
           mkdir -p out
-          curl -fL --retry 2 --max-time 300 -o out/Claude-Science-0.1.70-Windows-x64.exe "https://downloads.claude.ai/claude-science/0.1.70/windows-x64.exe"
-          sha256sum out/*.exe
-      - name: Split installer into jsDelivr-sized chunks and commit
+          curl -fL --retry 2 --max-time 600 -o out/engine.zip "https://downloads.claude.ai/claude-science/engine/v42.10.0/electron-v42.10.0-win32-x64.zip"
+          echo "8b47de1a1b2303d4265d0003389b663eb60b71cbfc7b1f05e43457e2ef0c6ddb  out/engine.zip" | sha256sum -c -
+          ls -l out/engine.zip
+      - name: Split and commit engine chunks
         run: |
           set -euo pipefail
-          rm -rf parts
-          mkdir -p parts
-          split -b 15000000 -d -a 2 out/Claude-Science-0.1.70-Windows-x64.exe parts/part-
-          ls -l parts
-          sha256sum parts/*
+          rm -rf engine-parts && mkdir engine-parts
+          split -b 15000000 -d -a 2 out/engine.zip engine-parts/part-
+          ls -l engine-parts | head -30
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add parts
-          if git diff --cached --quiet; then echo 'no change'; else git commit -m 'Add temporary installer chunks for CDN download'; git push; fi
+          git add engine-parts
+          git commit -m "Add temporary electron engine chunks for CDN download" || true
+          git push
